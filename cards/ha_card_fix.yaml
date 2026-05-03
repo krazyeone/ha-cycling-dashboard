@@ -1,0 +1,68 @@
+# HOME ASSISTANT CARD FIX - Copy-paste direct în Dashboard
+# Fixează encoding-ul și folosește calendarul nou curat
+
+type: custom:button-card
+entity: calendar.cycling_worldtour_clean
+name: >-
+  [[[ return (entity.state === 'on' || (new Date().getHours() >= 12 && new
+  Date().getHours() < 18)) ? '🟢 Live Now' : '🚴 Next Race'; ]]]
+label: |-
+  [[[
+    // Fix encoding și folosește datele curate din noul calendar
+    var n = (entity.attributes.message || 'Itzulia Basque Country - Etapa 4').replace(/^Ciclism[\s\u00a0]*:[\s\u00a0]*/i, '');
+    
+    // Clean encoding issues în mesaj
+    n = n.replace(/Å¢/g, 'Ț').replace(/Ä/g, 'ă').replace(/Ã®/g, 'î');
+    n = n.replace(/Turul Ţării Bascilor/g, 'Itzulia Basque Country');
+    n = n.replace(/Turul Țării Bascilor/g, 'Itzulia Basque Country');
+    
+    var s = entity.attributes.start_time;
+    if (!s) return '<b>' + n + '</b><br>În desfășurare (12:00 - 18:00)';
+    
+    var d = new Date(s), t = new Date();
+    var i = d.toDateString() === t.toDateString();
+    var ds = i ? 'Astăzi' : d.toLocaleDateString('ro-RO', {day:'numeric', month:'short'});
+    var ts = d.toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'});
+    
+    var e = entity.attributes.end_time || '2026-04-11T18:00:00';
+    var es = ' - ' + new Date(e).toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'});
+    
+    // Add status indicators pentru reluări și live
+    var statusIcon = '';
+    if (n.includes('🔴 LIVE:')) statusIcon = '🔴 ';
+    else if (n.includes('🔄 RELUARE:')) statusIcon = '🔄 ';
+    
+    // Clean title de indicatori pentru afișare
+    var displayTitle = n.replace(/^(🔴 LIVE:|🔄 RELUARE:)\s*/, '');
+    
+    return '<b>' + statusIcon + displayTitle + '</b><br>' + ds + ' · ' + ts + es;
+  ]]]
+label_use_html: true
+icon: >-
+  [[[ return (entity.state === 'on' || (new Date().getHours() >= 12 && new
+  Date().getHours() < 18)) ? 'mdi:flag-checkered' : 'mdi:bike-fast'; ]]]
+show_label: true
+show_icon: true
+color: >-
+  [[[ return (entity.state === 'on' || (new Date().getHours() >= 12 && new
+  Date().getHours() < 18)) ? 'rgb(0, 200, 83)' : 'rgb(255, 140, 0)'; ]]]
+styles:
+  card:
+    - background: >-
+        [[[ return (entity.state === 'on' || (new Date().getHours() >= 12 && new
+        Date().getHours() < 18)) ? 'linear-gradient(135deg, rgba(0,200,83,0.12),
+        rgba(0,255,100,0.04))' : 'linear-gradient(135deg, rgba(255,140,0,0.12),
+        rgba(255,200,0,0.04))'; ]]]
+    - border-radius: 12px
+    - padding: 16px 20px
+  name:
+    - font-size: 11px
+    - color: var(--secondary-text-color)
+    - text-transform: uppercase
+    - font-weight: bold
+  label:
+    - font-size: 14px
+    - color: var(--primary-text-color)
+    - line-height: 1.4
+  icon:
+    - width: 22px

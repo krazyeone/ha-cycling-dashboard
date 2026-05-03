@@ -1,0 +1,65 @@
+type: custom:button-card
+entity: calendar.cycling_worldtour_clean
+name: >-
+  [[[ return entity.state === 'on' ? '🟢 LIVE' : '🚴 NEXT RACE'; ]]]
+label: |-
+  [[[
+    var raw = entity.attributes.message || entity.attributes.friendly_name || 'No race data';
+    var n = raw
+      .replace(/^Ciclism[\s\u00a0]*:[\s\u00a0]*/i, '')
+      .replace(/^\[Eurosport [12] HD\]\s*/i, '')
+      .replace(/Ţării Bascilor/g, 'Țării Bascilor')
+      .replace(/Turul Țării Bascilor/gi, 'Itzulia Basque Country')
+      .replace(/Show-ul de ciclism/gi, 'Cycling Show')
+      .trim();
+
+    var s = entity.attributes.start_time;
+    var e = entity.attributes.end_time;
+    if (!s) return '<b>' + n + '</b>';
+
+    var start = new Date(s);
+    var end = e ? new Date(e) : null;
+    var now = new Date();
+    var isToday = start.toDateString() === now.toDateString();
+    var isTomorrow = new Date(now.getTime() + 86400000).toDateString() === start.toDateString();
+
+    var dayLabel = isToday ? 'Astăzi' : isTomorrow ? 'Mâine' : start.toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' });
+    var timeStr = start.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+    var endStr = end ? ' – ' + end.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) : '';
+
+    return '<b>' + n + '</b><br><span style="opacity:0.75">' + dayLabel + ' · ' + timeStr + endStr + '</span>';
+  ]]]
+label_use_html: true
+icon: >-
+  [[[ return entity.state === 'on' ? 'mdi:flag-checkered' : 'mdi:bike-fast'; ]]]
+show_label: true
+show_icon: true
+color: >-
+  [[[ return entity.state === 'on' ? 'rgb(0,200,83)' : 'rgb(255,140,0)'; ]]]
+tap_action:
+  action: more-info
+styles:
+  card:
+    - background: >-
+        [[[ return entity.state === 'on'
+          ? 'linear-gradient(135deg, rgba(0,200,83,0.12), rgba(0,255,100,0.04))'
+          : 'linear-gradient(135deg, rgba(255,140,0,0.12), rgba(255,200,0,0.04))'; ]]]
+    - border-radius: 14px
+    - padding: 16px 20px
+  name:
+    - font-size: 11px
+    - font-weight: bold
+    - text-transform: uppercase
+    - letter-spacing: 0.8px
+    - color: var(--secondary-text-color)
+  label:
+    - font-size: 14px
+    - color: var(--primary-text-color)
+    - line-height: '1.5'
+    - white-space: normal
+    - text-align: left
+  icon:
+    - width: 22px
+grid_options:
+  columns: 12
+  rows: 2

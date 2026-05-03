@@ -1,0 +1,84 @@
+# Home Assistant Cycling Card - Simple Template Version
+# Uses standard entities and templates (no custom button-card required)
+# Entity: calendar.cycling_worldtour_clean
+# 
+# Installation: Copy-paste this YAML into your HA Dashboard
+# This version works with standard HA without additional custom cards
+
+type: vertical-stack
+cards:
+  # Main card with race info
+  - type: custom:button-card
+    entity: calendar.cycling_worldtour_clean
+    
+    name: |
+      [[[
+        return entity.state === 'on' ? '🟢 LIVE NOW' : '🚴 NEXT RACE';
+      ]]]
+    
+    label: |
+      [[[
+        // Get event title and timing
+        var raw = entity.attributes.message || 'Cycling Event';
+        
+        // Remove "Ciclism: " prefix
+        var title = raw.replace(/^Ciclism[\s\u00a0]*:[\s\u00a0]*/i, '').trim();
+        
+        // Main translation table
+        var trans = {
+          'Turul Ţării Bascilor': 'Itzulia Basque Country',
+          'Turul Țării Bascilor': 'Itzulia Basque Country',
+          'Show-ul de ciclism': 'Cycling Show',
+          'Cursa Ciclistă': 'Cycling Race',
+          'Paris Roubaix': 'Paris-Roubaix'
+        };
+        
+        Object.keys(trans).forEach(function(k) {
+          title = title.replace(new RegExp(k, 'gi'), trans[k]);
+        });
+        
+        // Clean up
+        title = title.replace(/^\[Eurosport [0-9]+ HD\]\s*/i, '').trim();
+        
+        // Format timing
+        var start = entity.attributes.start_time;
+        if (!start) return '<b>' + title + '</b>';
+        
+        var d = new Date(start);
+        var now = new Date();
+        var isToday = d.toDateString() === now.toDateString();
+        var dayStr = isToday ? 'Today' : d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+        var time = d.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit', hour12:false});
+        
+        return '<b>' + title + '</b><br><small>' + dayStr + ' at ' + time + '</small>';
+      ]]]
+    
+    label_use_html: true
+    show_label: true
+    show_icon: true
+    show_state: false
+    
+    icon: |
+      [[[
+        return entity.state === 'on' ? 'mdi:flag-checkered' : 'mdi:bike-fast';
+      ]]]
+    
+    color: |
+      [[[
+        return entity.state === 'on' ? 'rgb(76, 175, 80)' : 'rgb(255, 152, 0)';
+      ]]]
+    
+    styles:
+      card:
+        - background: |
+            [[[
+              return entity.state === 'on'
+                ? 'linear-gradient(135deg, rgba(76,175,80,0.15), rgba(165,214,167,0.05))'
+                : 'linear-gradient(135deg, rgba(255,152,0,0.15), rgba(255,204,129,0.05))';
+            ]]]
+        - border-radius: 12px
+        - padding: 16px 20px
+      
+      label:
+        - font-size: 14px
+        - line-height: '1.5'

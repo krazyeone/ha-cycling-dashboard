@@ -1,0 +1,6 @@
+config/.ha_config.env
+*.env
+CLAUDE.md
+__pycache__/
+*.pyc
+.DS_Store

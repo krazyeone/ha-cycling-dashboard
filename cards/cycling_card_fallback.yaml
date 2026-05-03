@@ -1,0 +1,50 @@
+# Home Assistant Cycling Card - FALLBACK VERSION (No Custom Cards Required)
+# 
+# Use this if custom:button-card is not available or you want a simpler approach
+# Still provides race info with translations, but using standard HA cards
+#
+# Installation: Copy-paste this YAML into your HA Dashboard
+
+type: vertical-stack
+title: 🚴 Cycling Events
+cards:
+  # Use a template card to display the next event
+  - type: template
+    entities:
+      - calendar.cycling_worldtour_clean
+    
+    content: |
+      {%- set raw = state_attr('calendar.cycling_worldtour_clean', 'summary') 
+                     or state_attr('calendar.cycling_worldtour_clean', 'message')
+                     or 'No event' -%}
+      
+      {%- set title = raw | regex_replace('^Ciclism[\\s\\u00a0]*:[\\s\\u00a0]*', '') -%}
+      
+      {%- set trans = {
+        'Turul Ţării Bascilor': 'Itzulia Basque Country',
+        'Turul Țării Bascilor': 'Itzulia Basque Country',
+        'Paris Roubaix': 'Paris-Roubaix',
+        'Show-ul de ciclism': 'Cycling Show'
+      } -%}
+      
+      {%- for from, to in trans.items() -%}
+        {%- set title = title | regex_replace(from, to) -%}
+      {%- endfor -%}
+      
+      **{{ title }}**
+      
+      {%- if state_attr('calendar.cycling_worldtour_clean', 'start_time') -%}
+        {% set start = state_attr('calendar.cycling_worldtour_clean', 'start_time') | as_datetime %}
+        {% if start.date() == now().date() %}
+          Today · {{ start.strftime('%H:%M') }}
+        {% elif start.date() == now().date() + timedelta(days=1) %}
+          Tomorrow · {{ start.strftime('%H:%M') }}
+        {% else %}
+          {{ start.strftime('%a %d %b') }} · {{ start.strftime('%H:%M') }}
+        {% endif %}
+      {%- endif -%}
+  
+  # Raw calendar event list (for reference)
+  - type: calendar
+    entities:
+      - calendar.cycling_worldtour_clean

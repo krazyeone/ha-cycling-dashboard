@@ -1,0 +1,242 @@
+# ═════════════════════════════════════════════════════════════════════════════
+# Home Assistant Cycling/Sports Card - PRODUCTION VERSION
+# ═════════════════════════════════════════════════════════════════════════════
+#
+# Purpose: Display next/current cycling race from EPG calendar
+# Entity: calendar.cycling_worldtour_clean
+# Source: http://localhost:8081/cycling_eurosport.ics
+#
+# Features:
+#   - Shows LIVE status when event is active
+#   - Shows next upcoming race with time
+#   - Translates Romanian race names to English
+#   - Clean, professional styling with color indicators
+#   - Works with custom:button-card (recommended) or standard HA cards
+#
+# Installation:
+#   1. Ensure you have 'custom:button-card' installed (via HACS)
+#   2. Copy this entire YAML into your HA Dashboard Card Editor
+#   3. Or paste the raw YAML in your configuration files
+#
+# ═════════════════════════════════════════════════════════════════════════════
+
+type: custom:button-card
+entity: calendar.cycling_worldtour_clean
+
+# ─────────────────────────────────────────────────────────────────────────────
+# STATUS & TITLE
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: |
+  [[[
+    var isLive = entity.state === 'on';
+    return isLive ? '🟢 LIVE NOW' : '🚴 NEXT RACE';
+  ]]]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# MAIN CONTENT - RACE TITLE & TIME
+# ─────────────────────────────────────────────────────────────────────────────
+
+label: |
+  [[[
+    // === GET RAW EVENT DATA ===
+    var raw = entity.attributes.summary 
+           || entity.attributes.message 
+           || entity.attributes.friendly_name 
+           || 'No race scheduled';
+    
+    var startTime = entity.attributes.start_time;
+    var endTime = entity.attributes.end_time;
+    
+    // === STEP 1: REMOVE PREFIX ===
+    // Input: "Ciclism: Turul Ţării Bascilor - Etapa a șasea"
+    // Output: "Turul Ţării Bascilor - Etapa a șasea"
+    var title = raw.replace(/^Ciclism[\s\u00a0]*:[\s\u00a0]*/i, '').trim();
+    
+    // === STEP 2: TRANSLATE RACE NAMES ===
+    // Map of Romanian race names → English equivalents
+    var raceNames = {
+      'Turul Ţării Bascilor': 'Itzulia Basque Country',
+      'Turul Țării Bascilor': 'Itzulia Basque Country',
+      'Paris Roubaix': 'Paris-Roubaix',
+      'Show-ul de ciclism': 'Cycling Show',
+      'Cursa Ciclistă': 'Cycling Race',
+      'Turul Belgiei': 'Belgian Tour',
+      'Turul Franţei': 'Tour de France',
+      'Turul Italiei': 'Giro d\'Italia',
+      'Turul Spaniei': 'Vuelta a España',
+      'Turul Germaniei': 'Deutschland Tour'
+    };
+    
+    // Apply race name translations
+    for (var raceName in raceNames) {
+      var regex = new RegExp('\\b' + raceName + '\\b', 'gi');
+      title = title.replace(regex, raceNames[raceName]);
+    }
+    
+    // === STEP 3: TRANSLATE STAGE NUMBERS ===
+    // "Etapa a șasea" → "Stage 6", "Etapa a cincea" → "Stage 5", etc.
+    var stages = {
+      'a șasea': '6',
+      'a șaptea': '7',
+      'a opta': '8',
+      'a noua': '9',
+      'a zecea': '10',
+      'a cincea': '5',
+      'a patra': '4',
+      'a treia': '3',
+      'a doua': '2',
+      'întâi': '1',
+      'I': '1',
+      'II': '2',
+      'III': '3',
+      'IV': '4',
+      'V': '5',
+      'VI': '6',
+      'VII': '7',
+      'VIII': '8',
+      'IX': '9',
+      'X': '10'
+    };
+    
+    for (var stage in stages) {
+      var stageRegex = new RegExp('Etapa\\s+' + stage + '\\b', 'gi');
+      title = title.replace(stageRegex, 'Stage ' + stages[stage]);
+    }
+    
+    // === STEP 4: CLEAN UP BROADCAST CHANNEL INFO ===
+    // Remove "[Eurosport 1 HD]" or similar prefixes
+    title = title.replace(/^\[Eurosport [0-9]+ HD\]\s*/i, '').trim();
+    title = title.replace(/\[Eurosport [0-9]+ HD\]\s*/gi, '').trim();
+    
+    // === STEP 5: FEMININE SUFFIX TRANSLATION ===
+    // "- Feminin" → "(Women)"
+    title = title.replace(/\s+-\s+Feminin\b/gi, ' (Women)');
+    title = title.replace(/\s+-\s+Femininul\b/gi, ' (Women)');
+    
+    // === STEP 6: FORMAT TIMING ===
+    if (!startTime) {
+      return '<b>' + title + '</b><br><small>Time not available</small>';
+    }
+    
+    var start = new Date(startTime);
+    var end = endTime ? new Date(endTime) : null;
+    var now = new Date();
+    
+    // Determine day label
+    var startDate = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    var todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var tomorrow = new Date(todayDate);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    var dayLabel = '';
+    if (startDate.getTime() === todayDate.getTime()) {
+      dayLabel = 'Today';
+    } else if (startDate.getTime() === tomorrow.getTime()) {
+      dayLabel = 'Tomorrow';
+    } else {
+      dayLabel = start.toLocaleDateString('en-US', { 
+        weekday: 'short', 
+        day: 'numeric', 
+        month: 'short' 
+      });
+    }
+    
+    // Format time in 24-hour format (e.g., "14:30")
+    var startTimeStr = start.toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      hour12: false
+    });
+    
+    var timeStr = dayLabel + ' · ' + startTimeStr;
+    
+    // Add end time if available
+    if (end) {
+      var endTimeStr = end.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: false
+      });
+      timeStr += ' – ' + endTimeStr;
+    }
+    
+    // === RETURN FINAL FORMATTED CONTENT ===
+    return '<b>' + title + '</b><br><small style="opacity:0.75">' + timeStr + '</small>';
+  ]]]
+
+label_use_html: true
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ICONS
+# ─────────────────────────────────────────────────────────────────────────────
+
+icon: |
+  [[[
+    return entity.state === 'on' ? 'mdi:flag-checkered' : 'mdi:bike-fast';
+  ]]]
+
+show_label: true
+show_icon: true
+show_state: false
+
+# ─────────────────────────────────────────────────────────────────────────────
+# COLORS: Green for LIVE, Orange for upcoming
+# ─────────────────────────────────────────────────────────────────────────────
+
+color: |
+  [[[
+    return entity.state === 'on' 
+      ? 'rgb(76, 175, 80)'      // Green: #4CAF50
+      : 'rgb(255, 152, 0)';      // Orange: #FF9800
+  ]]]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# STYLING & GRADIENTS
+# ─────────────────────────────────────────────────────────────────────────────
+
+tap_action:
+  action: more-info
+
+styles:
+  card:
+    - background: |
+        [[[
+          if (entity.state === 'on') {
+            // LIVE: Green gradient
+            return 'linear-gradient(135deg, rgba(76, 175, 80, 0.15), rgba(165, 214, 167, 0.05))';
+          } else {
+            // UPCOMING: Orange gradient
+            return 'linear-gradient(135deg, rgba(255, 152, 0, 0.15), rgba(255, 204, 129, 0.05))';
+          }
+        ]]]
+    - border-radius: 12px
+    - padding: 16px 20px
+    - border: 1px solid var(--divider-color)
+    - box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1)
+  
+  name:
+    - font-size: 11px
+    - font-weight: bold
+    - text-transform: uppercase
+    - letter-spacing: 0.6px
+    - color: var(--secondary-text-color)
+    - margin: 0
+  
+  label:
+    - font-size: 14px
+    - color: var(--primary-text-color)
+    - line-height: '1.6'
+    - white-space: normal
+    - word-wrap: break-word
+  
+  icon:
+    - width: 22px
+    - height: 22px
+    - margin-right: 8px
+
+# ─────────────────────────────────────────────────────────────────────────────
+# GRID SETTINGS (for dashboard layout)
+# ─────────────────────────────────────────────────────────────────────────────
+
+grid_columns: 12
